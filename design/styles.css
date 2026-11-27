@@ -26,3 +26,96 @@
 .ai-lab h2 .skill-line{font-family:inherit;font-style:normal}.skill-line-plan{font-weight:400}.skill-line-motion{font-weight:600}.skill-line-build{font-weight:800}
 .hero-manifesto p .manifesto-line{font-family:inherit;font-size:inherit;font-style:normal;text-transform:none;letter-spacing:inherit}.manifesto-line-scene{font-weight:400}.manifesto-line-brand{font-weight:600}.manifesto-line-memory{font-weight:800}
 .ai-lab h2#skills-title{line-height:1.02}
+
+.project-ap865 { background: #f7f4ef; color: #281f1c; }
+.ap865-cover {
+  isolation: isolate;
+  position: relative;
+  height: clamp(550px, 81svh, 900px);
+  padding: clamp(88px, 8vw, 120px) 0 clamp(34px, 4.6vw, 70px);
+  border: 0;
+  color: #fff;
+  background: #5a4b41;
+}
+.ap865-cover-image, .ap865-cover::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ap865-cover-image { z-index: -2; object-fit: cover; object-position: center 50%; }
+.ap865-cover::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(40 31 28 / 55%), transparent 27%, transparent 53%, rgb(40 31 28 / 72%));
+}
+.ap865-cover .project-divider-title img { width: clamp(200px, 27vw, 430px); filter: brightness(0) invert(1); }
+.project-ap865 .project-intro h3 { line-height: 1.09; word-break: keep-all; }
+.ap865-site-link { border-bottom: 1px solid; padding-bottom: 2px; }
+.ap865-feature { scroll-margin-top: 88px; }
+.ap865-feature video { width: 100%; aspect-ratio: 16 / 9; background: #281f1c; }
+.ap865-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding-top: 12px;
+  color: #554843;
+  font-size: 12px;
+}
+.ap865-chapter { margin-top: clamp(60px, 7vw, 108px); }
+.ap865-chapter h4, .ap865-archive h4 {
+  margin: 0 0 clamp(16px, 2vw, 30px);
+  font: 400 clamp(34px, 5.2vw, 76px)/1.04 Georgia, "Times New Roman", serif;
+  letter-spacing: -.05em;
+}
+.ap865-prints, .ap865-opening, .ap865-films, .ap865-winter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.1vw, 18px);
+}
+.ap865-opening, .ap865-films { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ap865-winter { position: relative; gap: 2px; background: #eee7e0; }
+.ap865-winter img { width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover; }
+.ap865-play {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 13px;
+  background: #281f1c;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ap865-play span, .ap865-films b { font-size: 9px; }
+.ap865-archive { margin-top: clamp(60px, 7vw, 100px); }
+.ap865-archive-body { padding: clamp(30px, 5vw, 76px) 0; }
+.ap865-archive .ap865-prints { margin-top: clamp(8px, 1.1vw, 18px); }
+.ap865-guide { display: block; background: white; }
+.ap865-opening + h4, .ap865-archive .ap865-prints + h4 { margin-top: clamp(48px, 6vw, 90px); }
+.ap865-films img { aspect-ratio: 9 / 16; object-fit: cover; }
+.ap865-films a span { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; font-size: 13px; }
+.ap865-films b { color: #714531; }
+#ap865-player {
+  width: fit-content;
+  max-width: 94vw;
+  max-height: 94vh;
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  background: #211a18;
+  color: #fff;
+}
+#ap865-player::backdrop { background: rgb(23 18 16 / 88%); }
+#ap865-player header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 8px 12px; font-size: 13px; }
+#ap865-player button { padding: 7px; color: inherit; background: none; border: 0; font: inherit; cursor: pointer; }
+#ap865-player video { height: min(74vh, 760px); height: min(74dvh, 760px); width: auto; max-width: 94vw; object-fit: contain; background: #181310; }
+@media (max-width: 600px) {
+  .ap865-cover { height: clamp(440px, 68svh, 650px); min-height: 0; }
+  .ap865-cover .project-divider-title { display: flex; align-items: flex-end; }
+  .ap865-cover .project-divider-title img { width: clamp(150px, 43vw, 240px); }
+  .ap865-cover .project-divider-title a { margin: 0; }
+  .ap865-opening, .ap865-films { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ap865-prints { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .ap865-prints img { flex: 0 0 72%; width: 72%; height: auto; scroll-snap-align: start; }
+  .ap865-play { bottom: 8px; font-size: 11px; gap: 6px; padding: 5px 8px; }
+}

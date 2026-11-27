@@ -19,3 +19,25 @@ const setMotionState=paused=>{document.body.classList.toggle('motion-paused',pau
 motionButton?.addEventListener('click',()=>setMotionState(motionButton.getAttribute('aria-pressed')!=='true'));
 if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)setMotionState(true);
 document.querySelectorAll('[data-project-detail]').forEach(detail=>detail.addEventListener('toggle',()=>setMotionState(document.body.classList.contains('motion-paused'))));
+
+const filmDialog = document.getElementById('ap865-player');
+if (filmDialog && typeof filmDialog.showModal === 'function') {
+  const player = filmDialog.querySelector('video');
+  const title = filmDialog.querySelector('#ap865-player-title');
+  document.querySelectorAll('[data-ap865-film]').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      document.querySelector('#ap865-visual video').pause();
+      title.textContent = link.dataset.ap865Film;
+      player.src = link.href;
+      filmDialog.showModal();
+      player.play().catch(() => {});
+    });
+  });
+  filmDialog.addEventListener('close', () => {
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+  });
+}
