@@ -19,45 +19,52 @@ document.addEventListener('click',event=>{if(!workMenu?.contains(event.target))c
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeWorkMenu();menuButton?.setAttribute('aria-expanded','false');nav?.classList.remove('is-open')}});
 const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target)}}),{threshold:.08,rootMargin:'0px 0px -5%'});
 document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
-const motionButton=document.querySelector('[data-motion-toggle]');
-const motionMedia=[...document.querySelectorAll('[data-motion],[data-detail-motion]')];
-const setMotionState=paused=>{document.body.classList.toggle('motion-paused',paused);motionMedia.forEach(media=>{const detail=media.closest('[data-project-detail]');paused||(detail&&!detail.open)?media.pause():media.play().catch(()=>{})});if(!motionButton)return;motionButton.setAttribute('aria-pressed',String(paused));motionButton.innerHTML=paused?'<span aria-hidden="true">▶</span> Play motion':'<span aria-hidden="true">Ⅱ</span> Pause motion'};
-motionButton?.addEventListener('click',()=>setMotionState(motionButton.getAttribute('aria-pressed')!=='true'));
-if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)setMotionState(true);
-document.querySelectorAll('[data-project-detail]').forEach(detail=>detail.addEventListener('toggle',()=>setMotionState(document.body.classList.contains('motion-paused'))));
+const motionButton = document.querySelector('[data-motion-toggle]');
+const filmDialog = document.getElementById('ap865-player');
+const inlineVideos = [...document.querySelectorAll('video')].filter(video => !video.closest('dialog'));
+const visibleVideos = new Set();
 
-const heroFilm = document.querySelector('#ap865-visual video');
-if (heroFilm) {
-  const portrait = window.matchMedia('(max-width: 600px)');
-  const landscapeSrc = heroFilm.getAttribute('src');
-  const landscapePoster = heroFilm.getAttribute('poster');
-  let inView = false;
-  const syncPlayback = () => {
-    if (inView && !document.hidden && !document.body.classList.contains('motion-paused')) {
-      heroFilm.play().catch(() => {});
-    } else {
-      heroFilm.pause();
-    }
-  };
-  const selectEdition = () => {
-    const src = portrait.matches ? heroFilm.dataset.portraitSrc : landscapeSrc;
-    if (heroFilm.getAttribute('src') !== src) {
-      heroFilm.poster = portrait.matches ? heroFilm.dataset.portraitPoster : landscapePoster;
-      heroFilm.src = src;
-    }
-    syncPlayback();
-  };
-  selectEdition();
-  portrait.addEventListener('change', selectEdition);
-  new IntersectionObserver(([entry]) => {
-    inView = entry.intersectionRatio >= .3;
-    syncPlayback();
-  }, {threshold: [0, .3]}).observe(heroFilm);
-  motionButton?.addEventListener('click', syncPlayback);
-  document.addEventListener('visibilitychange', syncPlayback);
+function syncInlineVideo(video) {
+  const shouldPlay = visibleVideos.has(video) && !document.hidden &&
+    !filmDialog?.open && !document.body.classList.contains('motion-paused');
+  video.autoplay = shouldPlay;
+  if (visibleVideos.has(video) && !document.hidden && video.dataset.src && !video.hasAttribute('src')) {
+    if (!shouldPlay && !video.poster) video.preload = 'metadata';
+    video.src = video.dataset.src;
+  }
+  if (!shouldPlay) {
+    video.pause();
+    return;
+  }
+  video.muted = true;
+  video.play().catch(() => {});
 }
 
-const filmDialog = document.getElementById('ap865-player');
+function syncVisibleVideos() {
+  visibleVideos.forEach(syncInlineVideo);
+}
+
+function setMotionState(paused) {
+  document.body.classList.toggle('motion-paused', paused);
+  motionButton.setAttribute('aria-pressed', String(paused));
+  motionButton.innerHTML = paused
+    ? '<span aria-hidden="true">▶</span> Play motion'
+    : '<span aria-hidden="true">Ⅱ</span> Pause motion';
+  syncVisibleVideos();
+}
+
+const videoObserver = new IntersectionObserver(entries => {
+  entries.forEach(({ target, isIntersecting, intersectionRatio }) => {
+    if (isIntersecting && intersectionRatio >= .01) visibleVideos.add(target);
+    else visibleVideos.delete(target);
+    syncInlineVideo(target);
+  });
+}, { threshold: [0, .01] });
+inlineVideos.forEach(video => videoObserver.observe(video));
+motionButton.addEventListener('click', () => setMotionState(!document.body.classList.contains('motion-paused')));
+setMotionState(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+document.addEventListener('visibilitychange', syncVisibleVideos);
+
 if (filmDialog && typeof filmDialog.showModal === 'function') {
   const player = filmDialog.querySelector('video');
   const title = filmDialog.querySelector('#ap865-player-title');
@@ -65,11 +72,11 @@ if (filmDialog && typeof filmDialog.showModal === 'function') {
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      heroFilm?.pause();
       title.textContent = link.dataset.ap865Film;
-      filmDialog.classList.toggle('ap865-wide', link.hasAttribute('data-landscape'));
+      player.muted = true;
       player.src = link.href;
       filmDialog.showModal();
+      syncVisibleVideos();
       player.play().catch(() => {});
     });
   });
@@ -77,5 +84,6 @@ if (filmDialog && typeof filmDialog.showModal === 'function') {
     player.pause();
     player.removeAttribute('src');
     player.load();
+    syncVisibleVideos();
   });
 }
