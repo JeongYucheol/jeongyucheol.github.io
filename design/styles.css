@@ -29,7 +29,7 @@
 
 .project-ap865 { background: #f7f4ef; color: #281f1c; }
 #ap865 { scroll-margin-top: 0; }
-.ap865-cinema { background: #281f1c; color: #f9f3e9; padding: clamp(94px, 7.5vw, 112px) 0 20px; }
+.ap865-cinema { background: #281f1c; color: #f9f3e9; padding-top: clamp(94px, 7.5vw, 112px); }
 .ap865-cinema-meta { display: flex; gap: 18px; align-items: baseline; font-size: 11px; letter-spacing: .08em; }
 .ap865-cinema-meta span:nth-child(2) { color: #d2c7c4; }
 .ap865-cinema-meta span:last-child { margin-left: auto; }
@@ -41,7 +41,6 @@
 .ap865-film-title span { font-size: clamp(11px, 1.1vw, 15px); }
 .ap865-screen { margin: 0; scroll-margin-top: 78px; }
 .ap865-screen video { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #1c1715; }
-.ap865-screen figcaption { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: 11px; color: #e2d8d1; }
 .ap865-chapter.ap865-film-selection { margin-top: 0; }
 .project-ap865 .project-intro h3 { line-height: 1.09; word-break: keep-all; }
 .ap865-site-link { border-bottom: 1px solid; padding-bottom: 2px; }
@@ -107,10 +106,9 @@
 #ap865-player button { padding: 7px; color: inherit; background: none; border: 0; font: inherit; cursor: pointer; }
 #ap865-player video { height: min(74vh, 760px); height: min(74dvh, 760px); width: auto; max-width: 94vw; object-fit: contain; background: #181310; }
 @media (max-width: 600px) {
-  .ap865-cinema { padding: 78px 0 14px; }
+  .ap865-cinema { padding-top: 78px; }
   .ap865-cinema-meta { font-size: 10px; gap: 12px; }
   .ap865-cinema-credit { padding-top: 10px; padding-bottom: 14px; }
-  .ap865-screen figcaption { font-size: 10px; }
   .ap865-opening, .ap865-films { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ap865-prints { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
   .ap865-prints img { flex: 0 0 72%; width: 72%; height: auto; scroll-snap-align: start; }
