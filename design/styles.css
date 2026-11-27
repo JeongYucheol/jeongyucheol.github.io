@@ -42,7 +42,6 @@
 .ap865-screen { margin: 0; scroll-margin-top: 78px; }
 .ap865-screen video { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: #1c1715; }
 .ap865-screen figcaption { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: 11px; color: #e2d8d1; }
-.ap865-study-cover { margin-bottom: clamp(6px, 1.1vw, 18px); }
 .ap865-chapter.ap865-film-selection { margin-top: 0; }
 .project-ap865 .project-intro h3 { line-height: 1.09; word-break: keep-all; }
 .ap865-site-link { border-bottom: 1px solid; padding-bottom: 2px; }
