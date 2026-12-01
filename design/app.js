@@ -19,7 +19,7 @@ document.addEventListener('click',event=>{if(!workMenu?.contains(event.target))c
 document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeWorkMenu();menuButton?.setAttribute('aria-expanded','false');nav?.classList.remove('is-open')}});
 const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target)}}),{threshold:.08,rootMargin:'0px 0px -5%'});
 document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
-const motionButton = document.querySelector('[data-motion-toggle]');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const filmDialog = document.getElementById('ap865-player');
 const inlineVideos = [...document.querySelectorAll('video')].filter(video => !video.closest('dialog'));
 const visibleVideos = new Set();
@@ -44,12 +44,8 @@ function syncVisibleVideos() {
   visibleVideos.forEach(syncInlineVideo);
 }
 
-function setMotionState(paused) {
-  document.body.classList.toggle('motion-paused', paused);
-  motionButton.setAttribute('aria-pressed', String(paused));
-  motionButton.innerHTML = paused
-    ? '<span aria-hidden="true">▶</span> Play motion'
-    : '<span aria-hidden="true">Ⅱ</span> Pause motion';
+function syncMotionPreference() {
+  document.body.classList.toggle('motion-paused', reducedMotion.matches);
   syncVisibleVideos();
 }
 
@@ -61,8 +57,8 @@ const videoObserver = new IntersectionObserver(entries => {
   });
 }, { threshold: [0, .01] });
 inlineVideos.forEach(video => videoObserver.observe(video));
-motionButton.addEventListener('click', () => setMotionState(!document.body.classList.contains('motion-paused')));
-setMotionState(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+syncMotionPreference();
+reducedMotion.addEventListener('change', syncMotionPreference);
 document.addEventListener('visibilitychange', syncVisibleVideos);
 
 if (filmDialog && typeof filmDialog.showModal === 'function') {
