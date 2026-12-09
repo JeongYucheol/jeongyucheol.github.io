@@ -124,3 +124,9 @@
   .ap865-prints img { flex: 0 0 72%; width: 72%; height: auto; scroll-snap-align: start; }
   .ap865-play { bottom: 8px; font-size: 11px; gap: 6px; padding: 5px 8px; }
 }
+
+#coverfriends .project-hero { height: auto; min-height: 0; aspect-ratio: 8 / 5; }
+#coverfriends .editorial-grid img,
+#coverfriends .detail-motion figure { aspect-ratio: 8 / 5; }
+#coverfriends .editorial-grid img { height: auto; }
+#coverfriends .project-detail-body a { text-decoration: underline; text-underline-offset: .2em; }
