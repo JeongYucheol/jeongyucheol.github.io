@@ -94,6 +94,31 @@ function syncMotionPreference() {
   syncVisibleVideos();
 }
 
+// A campaign with a portrait cut keeps one place in the gallery and one active source.
+const portraitScreen = window.matchMedia('(max-width: 759px)');
+track.querySelectorAll('video[data-mobile-src]').forEach(video => {
+  const link = video.closest('[data-film]');
+  const { width, height, poster } = video;
+  const src = video.dataset.src;
+  function selectCut() {
+    const mobile = portraitScreen.matches;
+    video.width = mobile ? height : width;
+    video.height = mobile ? width : height;
+    video.poster = mobile ? video.dataset.mobilePoster : poster;
+    video.dataset.src = mobile ? video.dataset.mobileSrc : src;
+    link.href = video.dataset.src;
+    link.style.setProperty('--ratio', filmRatio(link));
+    if (video.hasAttribute('src')) {
+      video.removeAttribute('src');
+      video.load();
+      syncInlineVideo(video);
+    }
+    updateFilmControls();
+  }
+  selectCut();
+  portraitScreen.addEventListener('change', selectCut);
+});
+
 const videoObserver = new IntersectionObserver(entries => {
   entries.forEach(({ target, isIntersecting, intersectionRatio }) => {
     if (isIntersecting && intersectionRatio >= .01) visibleVideos.add(target);
