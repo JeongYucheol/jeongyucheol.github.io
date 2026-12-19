@@ -7,7 +7,7 @@ const alignHashTarget = hash => {
   const target = document.querySelector(hash);
   if (!target) return;
   const headerHeight = document.querySelector('[data-header]')?.offsetHeight || 0;
-  const inset = target.classList.contains('project-ap865') ? 0 : headerHeight;
+  const inset = target.matches('#skills, .project-ap865') ? 0 : headerHeight;
   window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - inset, behavior: 'auto' });
 };
 menuButton?.addEventListener('click',()=>{const open=menuButton.getAttribute('aria-expanded')==='true';menuButton.setAttribute('aria-expanded',String(!open));nav.classList.toggle('is-open',!open)});
