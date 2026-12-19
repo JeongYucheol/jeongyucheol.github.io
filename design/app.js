@@ -20,7 +20,52 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeWorkMe
 const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target)}}),{threshold:.08,rootMargin:'0px 0px -5%'});
 document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const filmDialog = document.getElementById('ap865-player');
+const filmDialog = document.getElementById('film-player');
+const track = document.getElementById('film-track');
+const previousFilm = document.querySelector('#films [data-prev]');
+const nextFilm = document.querySelector('#films [data-next]');
+const filters = document.querySelectorAll('#films [data-filter]');
+const films = [...track.querySelectorAll('[data-film]')];
+
+function filmRatio(link) {
+  const video = link.querySelector('video');
+  return video.width / video.height;
+}
+
+films.forEach(link => link.style.setProperty('--ratio', filmRatio(link)));
+
+function updateFilmControls() {
+  previousFilm.disabled = track.scrollLeft <= 1;
+  nextFilm.disabled = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1;
+}
+
+function moveFilm(direction) {
+  const positions = films.filter(link => !link.hidden).map(link => link.offsetLeft);
+  const left = direction > 0
+    ? positions.find(x => x > track.scrollLeft + 1) ?? track.scrollWidth
+    : positions.reverse().find(x => x < track.scrollLeft - 1) ?? 0;
+  track.scrollTo({ left, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+}
+
+filters.forEach(button => button.addEventListener('click', () => {
+  filters.forEach(filter => filter.setAttribute('aria-pressed', String(button === filter)));
+  const brand = button.dataset.filter;
+  films.forEach(link => { link.hidden = brand !== 'all' && link.dataset.brand !== brand; });
+  track.scrollLeft = 0;
+  updateFilmControls();
+}));
+previousFilm.addEventListener('click', () => moveFilm(-1));
+nextFilm.addEventListener('click', () => moveFilm(1));
+track.addEventListener('scroll', updateFilmControls, { passive: true });
+track.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+  event.preventDefault();
+  const shown = films.filter(link => !link.hidden);
+  const index = shown.indexOf(event.target);
+  shown[index + (event.key === 'ArrowRight' ? 1 : -1)]?.focus();
+});
+new ResizeObserver(updateFilmControls).observe(track);
+
 const inlineVideos = [...document.querySelectorAll('video')].filter(video => !video.closest('dialog'));
 const visibleVideos = new Set();
 
@@ -63,12 +108,13 @@ document.addEventListener('visibilitychange', syncVisibleVideos);
 
 if (filmDialog && typeof filmDialog.showModal === 'function') {
   const player = filmDialog.querySelector('video');
-  const title = filmDialog.querySelector('#ap865-player-title');
-  document.querySelectorAll('[data-ap865-film]').forEach(link => {
+  const title = filmDialog.querySelector('#film-player-title');
+  document.querySelectorAll('[data-film]').forEach(link => {
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      title.textContent = link.dataset.ap865Film;
+      title.textContent = link.dataset.film;
+      player.style.setProperty('--ratio', filmRatio(link));
       player.muted = true;
       player.src = link.href;
       filmDialog.showModal();
