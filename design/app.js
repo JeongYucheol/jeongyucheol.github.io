@@ -50,14 +50,14 @@ let resumeTimer = 0;
 let pointer = null;
 let dragged = false;
 
-// Each film has one player. Move it to the next lap only once it is outside
-// the viewport, so the video keeps its playback position across the seam.
+// Keep the closest lap of each film on either side of the viewport.
+// This leaves a buffer for fast swipes without cloning video players.
 function placeFilms(left) {
   position = left;
   nativeLeft = track.scrollLeft;
   const fraction = nativeLeft - left;
-  for (const { link, end } of cards) {
-    const lap = Math.ceil((left - origin - end) / cycle);
+  for (const { link, centeredAt } of cards) {
+    const lap = Math.round((left - origin - centeredAt) / cycle);
     link.style.transform = 'translate3d(' + (origin + lap * cycle + fraction) + 'px,0,0)';
   }
 }
@@ -132,8 +132,9 @@ function layoutFilms(reset = false) {
   origin = Math.round(cycle * 6);
   let start = 0;
   cards = shown.map(link => {
-    const card = { link, start, end: start + link.getBoundingClientRect().width };
-    start = card.end + gap;
+    const filmWidth = link.getBoundingClientRect().width;
+    const card = { link, start, centeredAt: start + (filmWidth - width) / 2 };
+    start += filmWidth + gap;
     return card;
   });
   if (cycle) {
