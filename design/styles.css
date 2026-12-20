@@ -136,21 +136,31 @@
 .film-controls { margin-right: -8px; gap: 4px; }
 .film-controls button { display: grid; place-items: center; width: 44px; }
 .film-controls svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.film-controls [data-motion] svg { width: 20px; stroke-width: 2.5; }
+.film-controls .play { fill: currentColor; stroke: none; }
+.film-controls [data-motion]:not(.paused) .play,
+.film-controls [data-motion].paused .pause { display: none; }
 .film-controls button:disabled { color: #55534e; cursor: default; }
 .film-controls button:enabled:hover { color: var(--orange); }
 .film-track {
   --film-height: clamp(260px, 26.3vw, 374px);
   position: relative; display: flex; align-items: center; gap: clamp(10px, 1.15vw, 18px);
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
-  scrollbar-width: none;
+  overflow-x: auto; overscroll-behavior-x: contain; overflow-anchor: none;
+  scrollbar-width: none; user-select: none; -webkit-user-select: none;
 }
+.film-track::after {
+  content: ""; position: absolute; top: 0; left: 0; height: 1px;
+  width: var(--scroll-range, 0); pointer-events: none;
+}
+.film-track.is-looping a { cursor: grab; will-change: transform; }
+.film-track.is-dragging a { cursor: grabbing; }
 @media (max-width: 759px) {
   .film-track { --film-height: min(86vw, 375px); }
 }
 .film-track::-webkit-scrollbar { display: none; }
 .film-track a {
-  flex: none; max-width: 100%; width: calc(var(--film-height) * var(--ratio));
-  scroll-snap-align: start;
+  flex: none; max-width: 100%; width: calc(var(--row-height, var(--film-height)) * var(--ratio));
+  -webkit-user-drag: none;
 }
 .film-track a:focus-visible { outline: 2px solid white; outline-offset: -2px; }
 .film-track video { aspect-ratio: var(--ratio); object-fit: contain; background: #1b1b1b; }
@@ -169,15 +179,17 @@
   .films { scroll-margin-top: 64px; }
   .film-filters button { white-space: nowrap; }
   .film-filters button:not([data-filter="all"]) sup { display: none; }
+  .film-controls { gap: 0; }
+  .film-controls button { width: 36px; }
+  .film-controls [data-motion] svg { width: 17px; }
 }
 @media (max-width: 420px) {
-  .film-filters { gap: 12px; font-size: 14px; }
-  .film-controls { gap: 0; }
+  .film-filters { gap: 10px; font-size: 13px; }
   .film-controls svg { width: 21px; }
 }
-@media (max-width: 355px) {
-  .film-filters { gap: 9px; font-size: 12px; }
-  .film-controls button { width: 38px; }
+@media (max-width: 374px) {
+  .film-filters { gap: 7px; font-size: 12px; }
+  .film-controls button { width: 31px; }
   .film-filters sup { display: none; }
 }
 

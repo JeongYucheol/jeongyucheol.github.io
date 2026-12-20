@@ -34,37 +34,196 @@ function filmRatio(link) {
 
 films.forEach(link => link.style.setProperty('--ratio', filmRatio(link)));
 
-function updateFilmControls() {
-  previousFilm.disabled = track.scrollLeft <= 1;
-  nextFilm.disabled = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1;
+const motionButton = document.querySelector('#films [data-motion]');
+const speed = 18; // CSS pixels per second
+const resumeDelay = 2500;
+let cards = [];
+let cycle = 0;
+let origin = 0;
+let position = 0;
+let nativeLeft = 0;
+let onScreen = false;
+let paused = reducedMotion.matches;
+let frame = 0;
+let lastTime = 0;
+let resumeTimer = 0;
+let pointer = null;
+let dragged = false;
+
+// Each film has one player. Move it to the next lap only once it is outside
+// the viewport, so the video keeps its playback position across the seam.
+function placeFilms(left) {
+  position = left;
+  nativeLeft = track.scrollLeft;
+  const fraction = nativeLeft - left;
+  for (const { link, end } of cards) {
+    const lap = Math.ceil((left - origin - end) / cycle);
+    link.style.transform = 'translate3d(' + (origin + lap * cycle + fraction) + 'px,0,0)';
+  }
+}
+
+function setPosition(left) {
+  // Leave ample native scrolling space in both directions for touch inertia.
+  if (left < cycle * 2 || left > cycle * 10) {
+    left = origin + (left - origin) % cycle;
+  }
+  track.scrollLeft = left;
+  placeFilms(left);
+}
+
+function animateFilms(time) {
+  const elapsed = Math.min(time - lastTime, 64);
+  lastTime = time;
+  setPosition(position + speed * elapsed / 1000);
+  frame = requestAnimationFrame(animateFilms);
+}
+
+function syncDrift() {
+  cancelAnimationFrame(frame);
+  if (!cycle || !onScreen || paused || pointer || resumeTimer || document.hidden ||
+      filmDialog.open || track.querySelector(':focus-visible')) return;
+  lastTime = performance.now();
+  frame = requestAnimationFrame(animateFilms);
+}
+
+function holdDrift() {
+  cancelAnimationFrame(frame);
+  clearTimeout(resumeTimer);
+  resumeTimer = window.setTimeout(() => {
+    resumeTimer = 0;
+    syncDrift();
+  }, resumeDelay);
+}
+
+function setPaused(value) {
+  paused = value;
+  motionButton.classList.toggle('paused', paused);
+  const label = paused ? '자동 이동 재생' : '자동 이동 일시정지';
+  motionButton.setAttribute('aria-label', label);
+  motionButton.title = label;
+  clearTimeout(resumeTimer);
+  resumeTimer = 0;
+  syncDrift();
+}
+
+function layoutFilms(reset = false) {
+  const shown = films.filter(link => !link.hidden);
+  const progress = cycle && !reset ? (position - origin) / cycle : 0;
+  const width = track.clientWidth;
+  const gap = parseFloat(getComputedStyle(track).columnGap);
+  track.style.removeProperty('--row-height');
+  track.style.removeProperty('--scroll-range');
+  films.forEach(link => link.style.removeProperty('transform'));
+  const span = () => shown.reduce((sum, link) => sum + link.getBoundingClientRect().width + gap, 0);
+  cycle = span();
+  // Short selections stay still if they already fit. When they overflow,
+  // leave enough room for the widest card to pass fully out of view.
+  if (cycle - gap <= width + 1) {
+    cycle = 0;
+  } else {
+    const ratios = shown.map(filmRatio);
+    const others = ratios.reduce((sum, ratio) => sum + ratio, 0) - Math.max(...ratios);
+    const minHeight = Math.ceil((width + 1 - gap * shown.length) / others);
+    track.style.setProperty('--row-height', 'max(var(--film-height), ' + minHeight + 'px)');
+    cycle = span();
+  }
+  track.classList.toggle('is-looping', !!cycle);
+  previousFilm.disabled = nextFilm.disabled = motionButton.disabled = !cycle;
+  origin = Math.round(cycle * 6);
+  let start = 0;
+  cards = shown.map(link => {
+    const card = { link, start, end: start + link.getBoundingClientRect().width };
+    start = card.end + gap;
+    return card;
+  });
+  if (cycle) {
+    track.style.setProperty('--scroll-range', cycle * 13 + 'px');
+    setPosition(origin + progress * cycle);
+  } else {
+    track.scrollLeft = position = nativeLeft = 0;
+  }
+  syncDrift();
 }
 
 function moveFilm(direction) {
-  const positions = films.filter(link => !link.hidden).map(link => link.offsetLeft);
-  const left = direction > 0
-    ? positions.find(x => x > track.scrollLeft + 1) ?? track.scrollWidth
-    : positions.reverse().find(x => x < track.scrollLeft - 1) ?? 0;
-  track.scrollTo({ left, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+  if (!cycle) return;
+  holdDrift();
+  const x = ((position - origin) % cycle + cycle) % cycle;
+  const target = direction > 0
+    ? cards.find(card => card.start > x + 4)?.start ?? cycle
+    : [...cards].reverse().find(card => card.start < x - 4)?.start ?? cards.at(-1).start - cycle;
+  track.scrollBy({ left: target - x, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 }
 
 filters.forEach(button => button.addEventListener('click', () => {
   filters.forEach(filter => filter.setAttribute('aria-pressed', String(button === filter)));
   const brand = button.dataset.filter;
   films.forEach(link => { link.hidden = brand !== 'all' && link.dataset.brand !== brand; });
-  track.scrollLeft = 0;
-  updateFilmControls();
+  layoutFilms(true);
 }));
 previousFilm.addEventListener('click', () => moveFilm(-1));
 nextFilm.addEventListener('click', () => moveFilm(1));
-track.addEventListener('scroll', updateFilmControls, { passive: true });
+motionButton.addEventListener('click', () => setPaused(!paused));
+track.addEventListener('scroll', () => {
+  const left = track.scrollLeft;
+  if (!cycle || left === nativeLeft) return;
+  holdDrift();
+  if (left < cycle || left > cycle * 11) setPosition(left);
+  else placeFilms(left);
+}, { passive: true });
+track.addEventListener('wheel', event => {
+  if (event.deltaX || event.shiftKey) holdDrift();
+}, { passive: true });
+
+// Keep touch and trackpad scrolling native. Add grab-and-drag for mice.
+track.addEventListener('dragstart', event => event.preventDefault());
+track.addEventListener('pointerdown', event => {
+  dragged = false;
+  if (!cycle || !event.isPrimary || event.button !== 0) return;
+  pointer = { id: event.pointerId, x: event.clientX, left: position };
+  syncDrift();
+});
+track.addEventListener('pointermove', event => {
+  if (pointer?.id !== event.pointerId || event.pointerType !== 'mouse') return;
+  const dx = event.clientX - pointer.x;
+  if (!dragged && Math.abs(dx) < 5) return;
+  if (!dragged) {
+    dragged = true;
+    track.setPointerCapture(event.pointerId);
+    track.classList.add('is-dragging');
+  }
+  setPosition(pointer.left - dx);
+});
+function finishDrag(event) {
+  if (pointer?.id !== event.pointerId) return;
+  pointer = null;
+  track.classList.remove('is-dragging');
+  holdDrift();
+}
+window.addEventListener('pointerup', finishDrag);
+window.addEventListener('pointercancel', finishDrag);
+track.addEventListener('click', event => {
+  if (!dragged || !event.detail) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+track.addEventListener('focusin', syncDrift);
+track.addEventListener('focusout', holdDrift);
 track.addEventListener('keydown', event => {
   if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
   event.preventDefault();
-  const shown = films.filter(link => !link.hidden);
-  const index = shown.indexOf(event.target);
-  shown[index + (event.key === 'ArrowRight' ? 1 : -1)]?.focus();
+  const index = cards.findIndex(card => card.link === event.target);
+  const direction = event.key === 'ArrowRight' ? 1 : -1;
+  cards[(index + direction + cards.length) % cards.length].link.focus();
 });
-new ResizeObserver(updateFilmControls).observe(track);
+new ResizeObserver(() => layoutFilms()).observe(track);
+new IntersectionObserver(([entry]) => {
+  onScreen = entry.isIntersecting;
+  syncDrift();
+}).observe(track);
+document.addEventListener('visibilitychange', syncDrift);
+reducedMotion.addEventListener('change', () => setPaused(reducedMotion.matches));
+setPaused(reducedMotion.matches);
 
 const inlineVideos = [...document.querySelectorAll('video')].filter(video => !video.closest('dialog'));
 const visibleVideos = new Set();
@@ -113,7 +272,7 @@ track.querySelectorAll('video[data-mobile-src]').forEach(video => {
       video.load();
       syncInlineVideo(video);
     }
-    updateFilmControls();
+    layoutFilms();
   }
   selectCut();
   portraitScreen.addEventListener('change', selectCut);
@@ -143,6 +302,7 @@ if (filmDialog && typeof filmDialog.showModal === 'function') {
       player.muted = true;
       player.src = link.href;
       filmDialog.showModal();
+      syncDrift();
       syncVisibleVideos();
       player.play().catch(() => {});
     });
@@ -151,6 +311,7 @@ if (filmDialog && typeof filmDialog.showModal === 'function') {
     player.pause();
     player.removeAttribute('src');
     player.load();
+    holdDrift();
     syncVisibleVideos();
   });
 }
